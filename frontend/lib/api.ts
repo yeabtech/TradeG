@@ -1,4 +1,8 @@
-const API_BASE = process.env.NEXT_PUBLIC_API_BASE_URL ?? "http://localhost:8000";
+const API_BASE = process.env.NEXT_PUBLIC_API_BASE_URL ?? (typeof window === "undefined"
+  ? "http://localhost:8000"
+  : window.location.hostname === "localhost" || window.location.hostname === "127.0.0.1"
+    ? "http://localhost:8000"
+    : "/api");
 
 export async function apiRequest(path: string, init: RequestInit = {}) {
   const headers = new Headers(init.headers);

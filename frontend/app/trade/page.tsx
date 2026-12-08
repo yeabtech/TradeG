@@ -1,4 +1,4 @@
-import { cookies } from "next/headers";
+import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
 import TraderScreen from "./trader-screen";
 
@@ -9,7 +9,12 @@ export default async function TradePage() {
   if (!session) redirect("/login");
 
   let role: "manager" | "trader" | null = null;
-  const apiBase = (process.env.NEXT_PUBLIC_API_BASE_URL ?? "http://localhost:8000").replace(/\/$/, "");
+  const requestHeaders = await headers();
+  const forwardedHost = requestHeaders.get("x-forwarded-host") ?? requestHeaders.get("host");
+  const forwardedProto = requestHeaders.get("x-forwarded-proto") ?? "https";
+  const apiBase = (process.env.NEXT_PUBLIC_API_BASE_URL ?? (process.env.VERCEL && forwardedHost
+    ? `${forwardedProto}://${forwardedHost}/api`
+    : "http://localhost:8000")).replace(/\/$/, "");
   try {
     const response = await fetch(`${apiBase}/auth/me`, {
       headers: { Cookie: `tradeguardian_session=${session.value}` },

@@ -24,6 +24,22 @@ Copy `frontend/.env.example` to `frontend/.env.local` if a different API origin 
 
 For PostgreSQL, create an empty database and supply its connection URL through `DATABASE_URL`. The backend uses the psycopg v3 driver. Database credentials belong only in the backend environment.
 
+## Deploy both services on Vercel
+
+The repository root `vercel.json` defines separate Next.js (`frontend`) and FastAPI (`backend`) services. In Vercel, set the project framework to **Services**. The `/api/*` rewrite sends API traffic to FastAPI and preserves the `/api` prefix; the backend exposes both prefixed routes for Vercel and root routes for local development.
+
+Configure these environment variables for the backend service:
+
+| Variable | Production value |
+| --- | --- |
+| `DATABASE_URL` | A managed PostgreSQL connection URL; Vercel's local filesystem is ephemeral, so do not use the SQLite default |
+| `FRONTEND_ORIGIN` | The exact HTTPS origin assigned to this deployment, without a trailing slash or path |
+| `SESSION_COOKIE_SECURE` | `true` |
+
+Run `python -m alembic upgrade head` and `python -m app.bootstrap_manager` from the backend against that same PostgreSQL database before signing in. Keep the database URL private. The frontend automatically uses `/api` on deployed hosts and continues using `http://localhost:8000` for local development; no `NEXT_PUBLIC_API_BASE_URL` override is needed for Vercel.
+
+Vercel can build and serve the web services, but this application's MT5 heartbeat and execution bridge deliberately accept loopback requests only. An MT5 terminal running on your computer cannot connect to the Vercel backend as localhost, so live quotes and broker execution will not work through this deployment as configured. Keep the backend reachable from the MT5 terminal on its local machine or deploy a separately secured bridge that the terminal can reach before relying on live trading.
+
 ## Install and initialize the database
 
 From the repository root, open a terminal:
